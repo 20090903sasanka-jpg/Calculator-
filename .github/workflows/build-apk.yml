@@ -28,8 +28,15 @@ jobs:
       - name: Install Capacitor & add Android
         run: |
           npm init -y
+          cat << 'EOF' > capacitor.config.json
+          {
+            "appId": "com.singha.sciencecalc",
+            "appName": "SINGHA Science Calculator",
+            "webDir": "www"
+          }
+          EOF
           npm install @capacitor/core @capacitor/cli @capacitor/android
-          npx cap add android
+          npx cap add android "SINGHA Science Calculator" com.singha.sciencecalc || npx cap add android
           npx cap sync android
 
       - name: Accept Android SDK licenses
