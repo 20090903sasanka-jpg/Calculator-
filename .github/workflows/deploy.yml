@@ -1,8 +1,8 @@
-name: Deploy to GitHub Pages
+name: Build & Deploy SINGHA Calculator
 
 on:
   push:
-    branches: [main]
+    branches: [ "main" ]
   workflow_dispatch:
 
 permissions:
@@ -11,22 +11,52 @@ permissions:
   id-token: write
 
 concurrency:
-  group: pages
+  group: "pages"
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  lock-scroll-and-deploy:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/configure-pages@v5
-      - name: Collect site files
-        run: mkdir _site && cp index.html _site/
-      - uses: actions/upload-pages-artifact@v3
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Lock viewport scrolling in index.html
+        run: |
+          python3 - << 'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          html = p.read_text(encoding="utf-8")
+
+          html = html.replace(
+              'content="width=device-width, initial-scale=1, viewport-fit=cover"',
+              'content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"'
+          )
+
+          lock_css = (
+              "html,body{height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none;}"
+              "body{position:fixed;inset:0;width:100%;}"
+          )
+          if "overflow:hidden" not in html:
+              html = html.replace("html,body{min-height:100%}", lock_css)
+
+          lock_js = (
+              "<script>(function(){const stop=e=>{if(e.target.closest('#expr,#out,#alt'))return;e.preventDefault();};"
+              "['wheel','touchmove'].forEach(ev=>addEventListener(ev,stop,{passive:false}));"
+              "addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Space',' '].includes(e.key))e.preventDefault();},{passive:false});"
+              "})();</script>"
+          )
+          if "overscroll-behavior:none" not in html:
+              html = html.replace("</body>", lock_js + "\n</body>")
+
+          p.write_text(html, encoding="utf-8")
+          PY
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
-      - id: deployment
+          path: "."
+
+      - name: Deploy to GitHub Pages
+        id: deployment
         uses: actions/deploy-pages@v4
