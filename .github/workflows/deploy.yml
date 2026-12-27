@@ -24,7 +24,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Lock viewport scrolling in index.html
+      - name: Lock all scrolling in index.html
         run: |
           python3 - << 'PY'
           from pathlib import Path
@@ -37,19 +37,19 @@ jobs:
           )
 
           lock_css = (
-              "html,body{height:100dvh;overflow:hidden;overscroll-behavior:none;touch-action:none;}"
+              "html,body,#expr,#out,#alt{height:100dvh;overflow:hidden !important;overscroll-behavior:none;touch-action:none;}"
               "body{position:fixed;inset:0;width:100%;}"
           )
-          if "overflow:hidden" not in html:
+          if "overflow:hidden !important" not in html:
               html = html.replace("html,body{min-height:100%}", lock_css)
 
           lock_js = (
-              "<script>(function(){const stop=e=>{if(e.target.closest('#expr,#out,#alt'))return;e.preventDefault();};"
-              "['wheel','touchmove'].forEach(ev=>addEventListener(ev,stop,{passive:false}));"
-              "addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Space',' '].includes(e.key))e.preventDefault();},{passive:false});"
+              "<script>(function(){const stop=e=>e.preventDefault();"
+              "['wheel','touchmove','scroll'].forEach(ev=>addEventListener(ev,stop,{passive:false}));"
+              "addEventListener('keydown',e=>{if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','PageUp','PageDown','Home','End','Space',' '].includes(e.key))e.preventDefault();},{passive:false});"
               "})();</script>"
           )
-          if "overscroll-behavior:none" not in html:
+          if "addEventListener('scroll'" not in html:
               html = html.replace("</body>", lock_js + "\n</body>")
 
           p.write_text(html, encoding="utf-8")
